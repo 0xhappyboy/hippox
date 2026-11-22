@@ -31,4 +31,4 @@ pub use langhub::audio::{AudioLLMOptions, AudioModelProvider, AudioUsage};
 pub use langhub::chat::ChatModelProvider;
 pub use langhub::chat::LLMOptions;
 pub use langhub::image::{ImageLLMOptions, ImageModelProvider, ImageUsage};
-pub use langhub::video::{VideoLLMOptions, VideoModelProvider, VideoUsage};
+pub use langhub::video::{VideoLLMOptions, VideoModelProvider, VideoUsage, get_model_max_reference_images};
