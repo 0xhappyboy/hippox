@@ -3968,6 +3968,8 @@ dependencies = [
 [[package]]
 name = "langhub"
 version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b5a6a376ff3634f8e27e7bad88fd5f8a45609e899613c81d32659609330a92c"
 dependencies = [
  "base64 0.23.1",
  "reqwest 0.11.27",
