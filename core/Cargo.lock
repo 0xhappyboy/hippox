@@ -3027,7 +3027,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hippox"
-version = "0.7.45"
+version = "0.7.46"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3968,6 +3968,8 @@ dependencies = [
 [[package]]
 name = "langhub"
 version = "0.5.51"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dcce296019e4256904b4d2be92ca7f65d66783864054be62aa931cd7faa5a61e"
 dependencies = [
  "base64 0.23.1",
  "reqwest 0.11.27",
