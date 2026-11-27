@@ -5,6 +5,7 @@ use crate::t;
 use crate::tasks::{ExecutableTask, TaskStateUpdater};
 use crate::workflow::{WorkflowCallback, WorkflowExecutionResult, WorkflowExecutor};
 use hippox_drivers::DriverCallback;
+use langhub::types::ChatMessage;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::future::Future;
@@ -141,5 +142,66 @@ impl ExecutableTask for NaturalLanguageTask {
     }
     fn get_driver_callback(&self) -> Option<Arc<dyn DriverCallback>> {
         self.driver_callback.clone()
+    }
+}
+#[derive(Debug)]
+pub(crate) struct PureNaturalLanguageTask {
+    input: String,
+    scheduler: DriverScheduler,
+    model: String,
+    workflow_callback: Option<Arc<dyn WorkflowCallback>>,
+    options: langhub::chat::LLMOptions,
+}
+impl PureNaturalLanguageTask {
+    pub(crate) fn new(
+        input: String,
+        scheduler: DriverScheduler,
+        model: String,
+        workflow_callback: Option<Arc<dyn WorkflowCallback>>,
+        options: langhub::chat::LLMOptions,
+    ) -> Self {
+        Self { input, scheduler, model, workflow_callback, options }
+    }
+}
+impl ExecutableTask for PureNaturalLanguageTask {
+    fn execute(&self, state_updater: TaskStateUpdater) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        let workflow_callback = self.workflow_callback.clone();
+        let input = self.input.clone();
+        let scheduler = self.scheduler.clone();
+        let model = self.model.clone();
+        let task_id = state_updater.task_id().to_string();
+        let overall_start = Instant::now();
+        Box::pin(async move {
+            // Direct LLM call without driver registry or workflow
+            let result = scheduler.chat_with_options(vec![ChatMessage::user(&input)], self.options.clone(), Some(model.as_str())).await;
+            let total_duration = overall_start.elapsed().as_millis() as u64;
+            match result {
+                Ok(response) => {
+                    state_updater.update_workflow_complete(&response).await;
+                    if let Some(ref cb) = workflow_callback {
+                        cb.on_workflow_complete(&task_id, &response, total_duration, 0).await;
+                    }
+                }
+                Err(e) => {
+                    let error_msg = format!("Pure conversation failed: {}", e);
+                    state_updater.update_workflow_failed(&error_msg).await;
+                    if let Some(ref cb) = workflow_callback {
+                        cb.on_workflow_failed(&task_id, &error_msg, total_duration, 0).await;
+                    }
+                }
+            }
+        })
+    }
+    fn task_type(&self) -> &str {
+        "pure_conversation"
+    }
+    fn input(&self) -> &str {
+        &self.input
+    }
+    fn get_workflow_callback(&self) -> Option<Arc<dyn WorkflowCallback>> {
+        self.workflow_callback.clone()
+    }
+    fn get_driver_callback(&self) -> Option<Arc<dyn DriverCallback>> {
+        None
     }
 }

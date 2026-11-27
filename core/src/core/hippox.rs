@@ -1,4 +1,4 @@
-use crate::core::tasks::NaturalLanguageTask;
+use crate::core::tasks::{NaturalLanguageTask, PureNaturalLanguageTask};
 use crate::driver_scheduler::DriverScheduler;
 use crate::prompts::{build_driver_md_prompt, generate_drivers_registry};
 use crate::tasks::{self, ExecutableTask, TaskStatus};
@@ -375,6 +375,28 @@ impl Hippox {
             })
             .collect();
         HippoxResult::ok(task_ids)
+    }
+    /// Submit a pure conversation task without driver registry or workflow execution.
+    /// Returns task ID immediately. Only task-level callbacks are triggered.
+    pub fn pure_submit(
+        &self,
+        input: &str,
+        model: &str,
+        workflow_callback: Option<Arc<dyn WorkflowCallback>>,
+        options: langhub::chat::LLMOptions,
+    ) -> HippoxStringResult {
+        let executable =
+            Arc::new(PureNaturalLanguageTask::new(input.to_string(), self.scheduler.clone(), model.to_string(), workflow_callback, options));
+        let result = futures::executor::block_on(tasks::create_task_with_executable("pure_conversation".to_string(), input.to_string(), executable));
+        if result.is_ok() {
+            let task_id = result.unwrap();
+            info!("Created pure conversation task: {} with input: {}", task_id, input);
+            HippoxResult::ok(task_id)
+        } else {
+            let error = result.error.unwrap_or_else(|| "Unknown error".to_string());
+            tracing::error!("Failed to create pure conversation task: {}", error);
+            HippoxResult::system_error(format!("Failed to create task: {}", error))
+        }
     }
     /// Execute multiple natural language tasks in batch and return results directly
     ///
