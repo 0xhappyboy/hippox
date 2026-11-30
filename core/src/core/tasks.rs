@@ -172,8 +172,7 @@ impl ExecutableTask for PureNaturalLanguageTask {
         let task_id = state_updater.task_id().to_string();
         let overall_start = Instant::now();
         Box::pin(async move {
-            // Direct LLM call without driver registry or workflow
-            let result = scheduler.chat_with_options(vec![ChatMessage::user(&input)], self.options.clone(), Some(model.as_str())).await;
+            let result = scheduler.chat_with_task(vec![ChatMessage::user(&input)], &task_id, Some(model.as_str()), self.options.clone()).await;
             let total_duration = overall_start.elapsed().as_millis() as u64;
             match result {
                 Ok(response) => {
