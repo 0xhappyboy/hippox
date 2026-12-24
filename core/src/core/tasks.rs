@@ -149,44 +149,50 @@ impl ExecutableTask for NaturalLanguageTask {
         self.driver_callback.clone()
     }
 }
-#[cfg(feature = "drivers")]
-#[derive(Debug)]
 pub(crate) struct PureNaturalLanguageTask {
     input: String,
-    scheduler: DriverScheduler,
+    llm: langhub::ChatLLMClient,
     model: String,
     workflow_callback: Option<Arc<dyn WorkflowCallback>>,
     options: langhub::chat::LLMOptions,
 }
-#[cfg(feature = "drivers")]
 impl PureNaturalLanguageTask {
     pub(crate) fn new(
         input: String,
-        scheduler: DriverScheduler,
+        llm: langhub::ChatLLMClient,
         model: String,
         workflow_callback: Option<Arc<dyn WorkflowCallback>>,
         options: langhub::chat::LLMOptions,
     ) -> Self {
-        Self { input, scheduler, model, workflow_callback, options }
+        Self { input, llm, model, workflow_callback, options }
     }
 }
-#[cfg(feature = "drivers")]
+impl std::fmt::Debug for PureNaturalLanguageTask {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PureNaturalLanguageTask").field("input", &self.input).field("model", &self.model).field("llm", &"<ChatLLMClient>").finish()
+    }
+}
 impl ExecutableTask for PureNaturalLanguageTask {
     fn execute(&self, state_updater: TaskStateUpdater) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
         let workflow_callback = self.workflow_callback.clone();
         let input = self.input.clone();
-        let scheduler = self.scheduler.clone();
+        let llm = self.llm.clone();
         let model = self.model.clone();
         let task_id = state_updater.task_id().to_string();
         let overall_start = Instant::now();
         Box::pin(async move {
-            let result = scheduler.chat_with_task(vec![ChatMessage::user(&input)], &task_id, Some(model.as_str()), self.options.clone()).await;
+            let result = llm.chat_with_options(vec![ChatMessage::user(&input)], self.options.clone(), Some(model.as_str())).await;
             let total_duration = overall_start.elapsed().as_millis() as u64;
             match result {
                 Ok(response) => {
-                    state_updater.update_workflow_complete(&response).await;
+                    let usage = response.extract_usage();
+                    let output = response.text;
+                    if let Some(usage) = usage {
+                        state_updater.add_token_usage_global(usage.prompt_tokens as u64, usage.completion_tokens as u64).await;
+                    }
+                    state_updater.update_workflow_complete(&output).await;
                     if let Some(ref cb) = workflow_callback {
-                        cb.on_workflow_complete(&task_id, &response, total_duration, 0).await;
+                        cb.on_workflow_complete(&task_id, &output, total_duration, 0).await;
                     }
                 }
                 Err(e) => {
@@ -208,6 +214,7 @@ impl ExecutableTask for PureNaturalLanguageTask {
     fn get_workflow_callback(&self) -> Option<Arc<dyn WorkflowCallback>> {
         self.workflow_callback.clone()
     }
+    #[cfg(feature = "drivers")]
     fn get_driver_callback(&self) -> Option<Arc<dyn DriverCallback>> {
         None
     }

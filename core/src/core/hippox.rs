@@ -1,3 +1,4 @@
+use crate::core::tasks::PureNaturalLanguageTask;
 #[cfg(feature = "drivers")]
 use crate::core::tasks::{NaturalLanguageTask, PureNaturalLanguageTask};
 #[cfg(feature = "drivers")]
@@ -20,7 +21,6 @@ use langhub::image::{ImageLLMOptions, ImageModelProvider};
 use langhub::types::ChatMessage;
 use langhub::video::{VideoLLMOptions, VideoModelProvider};
 use langhub::{AudioLLMClient, AudioLLMConfig, ChatLLMClient, ImageLLMClient, ImageLLMConfig, VideoLLMClient, VideoLLMConfig};
-use log::{error, info};
 #[cfg(feature = "drivers")]
 use serde_json::Value;
 use serde_json::json;
@@ -39,6 +39,7 @@ pub struct Hippox {
     scheduler: DriverScheduler,
     #[cfg(feature = "drivers")]
     executor: Executor,
+    llm: ChatLLMClient,
     is_first_message: Arc<AtomicBool>,
     /// Optional image generation client (attached via `with_image_client`).
     image_client: Option<Arc<ImageLLMClient>>,
@@ -79,7 +80,7 @@ impl Hippox {
         let llm = ChatLLMClient::new_with_key(provider, api_key, extra_keys)?;
         // init llm scheduler
         #[cfg(feature = "drivers")]
-        let scheduler = DriverScheduler::new(llm);
+        let scheduler = DriverScheduler::new(llm.clone());
         #[cfg(feature = "drivers")]
         let executor = Executor::new();
         Ok(Self {
@@ -87,6 +88,7 @@ impl Hippox {
             scheduler,
             #[cfg(feature = "drivers")]
             executor,
+            llm,
             is_first_message: Arc::new(AtomicBool::new(false)),
             image_client: None,
             image_provider: None,
@@ -103,7 +105,7 @@ impl Hippox {
         i18n::set_language(&config.lang);
         let llm = ChatLLMClient::new_with_key(ChatModelProvider::OpenAI, Some(String::new()), None)?;
         #[cfg(feature = "drivers")]
-        let scheduler = DriverScheduler::new(llm);
+        let scheduler = DriverScheduler::new(llm.clone());
         #[cfg(feature = "drivers")]
         let executor = Executor::new();
         Ok(Self {
@@ -111,6 +113,7 @@ impl Hippox {
             scheduler,
             #[cfg(feature = "drivers")]
             executor,
+            llm,
             is_first_message: Arc::new(AtomicBool::new(false)),
             image_client: None,
             image_provider: None,
@@ -361,11 +364,11 @@ impl Hippox {
         let result = futures::executor::block_on(tasks::create_task_with_executable("natural_language".to_string(), input.to_string(), executable));
         if result.is_ok() {
             let task_id = result.unwrap();
-            log::info!("Created natural language task: {} with input: {}", task_id, input);
+            info!("Created natural language task: {} with input: {}", task_id, input);
             HippoxResult::ok(task_id)
         } else {
             let error = result.error.unwrap_or_else(|| "Unknown error".to_string());
-            log::error!("Failed to create task: {}", error);
+            tracing::error!("Failed to create task: {}", error);
             HippoxResult::system_error(format!("Failed to create task: {}", error))
         }
     }
@@ -401,7 +404,6 @@ impl Hippox {
     }
     /// Submit a pure conversation task without driver registry or workflow execution.
     /// Returns task ID immediately. Only task-level callbacks are triggered.
-    #[cfg(feature = "drivers")]
     pub fn pure_submit(
         &self,
         input: &str,
@@ -409,12 +411,11 @@ impl Hippox {
         workflow_callback: Option<Arc<dyn WorkflowCallback>>,
         options: langhub::chat::LLMOptions,
     ) -> HippoxStringResult {
-        let executable =
-            Arc::new(PureNaturalLanguageTask::new(input.to_string(), self.scheduler.clone(), model.to_string(), workflow_callback, options));
+        let executable = Arc::new(PureNaturalLanguageTask::new(input.to_string(), self.llm.clone(), model.to_string(), workflow_callback, options));
         let result = futures::executor::block_on(tasks::create_task_with_executable("pure_conversation".to_string(), input.to_string(), executable));
         if result.is_ok() {
             let task_id = result.unwrap();
-            info!("Created pure conversation task: {} with input: {}", task_id, input);
+            log::info!("Created pure conversation task: {} with input: {}", task_id, input);
             HippoxResult::ok(task_id)
         } else {
             let error = result.error.unwrap_or_else(|| "Unknown error".to_string());
@@ -482,7 +483,7 @@ impl Hippox {
         let intent_result = match pipeline.intent_analysis(&self.scheduler, input, &temp_task_id, Some(model), options.clone()).await {
             Ok(result) => result,
             Err(e) => {
-                log::warn!("Intent analysis failed: {}, using raw input", e);
+                tracing::warn!("Intent analysis failed: {}, using raw input", e);
                 IntentAnalysisResult { categories: vec![], clean_intent: input.to_string() }
             }
         };
@@ -991,7 +992,7 @@ impl Hippox {
             (terminal_tasks, removed_count)
         });
         if exported_tasks.is_empty() {
-            info!("No terminal state tasks to backup and remove");
+            log::info!("No terminal state tasks to backup and remove");
             return HippoxResult::ok(());
         }
         let json_data = json!({
@@ -1028,19 +1029,19 @@ impl Hippox {
             Err(e) => {
                 // If serialization fails, the tasks have already been removed
                 // Log error but return error result
-                error!("Failed to serialize tasks: {}", e);
+                log::error!("Failed to serialize tasks: {}", e);
                 return HippoxResult::system_error(format!("Failed to serialize tasks: {}", e));
             }
         };
         match fs::write(&path, json_string) {
             Ok(_) => {
-                info!("Successfully backed up and removed {} terminal tasks to: {}", removed_count, path);
+                log::info!("Successfully backed up and removed {} terminal tasks to: {}", removed_count, path);
                 HippoxResult::ok(())
             }
             Err(e) => {
                 // File write failed, but tasks are already removed!
                 // This is a problem - data loss has occurred.
-                error!("Failed to write backup file after removing tasks! Data loss occurred. Path: {}, Error: {}", path, e);
+                log::error!("Failed to write backup file after removing tasks! Data loss occurred. Path: {}, Error: {}", path, e);
                 HippoxResult::system_error(format!("Failed to write file {} after removing tasks (data may be lost): {}", path, e))
             }
         }
