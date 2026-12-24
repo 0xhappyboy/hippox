@@ -1,6 +1,6 @@
-use crate::core::tasks::PureNaturalLanguageTask;
 #[cfg(feature = "drivers")]
-use crate::core::tasks::{NaturalLanguageTask, PureNaturalLanguageTask};
+use crate::core::tasks::NaturalLanguageTask;
+use crate::core::tasks::PureNaturalLanguageTask;
 #[cfg(feature = "drivers")]
 use crate::driver_scheduler::DriverScheduler;
 #[cfg(feature = "drivers")]
@@ -17,8 +17,6 @@ use hippox_drivers::{DriverCallback, DriverCategory, Executor, get_all_drivers, 
 use langhub::audio::{AudioLLMOptions, AudioModelProvider};
 use langhub::chat::ChatModelProvider;
 use langhub::image::{ImageLLMOptions, ImageModelProvider};
-use langhub::types::ChatMessage;
-#[cfg(feature = "drivers")]
 use langhub::types::ChatMessage;
 use langhub::video::{VideoLLMOptions, VideoModelProvider};
 use langhub::{AudioLLMClient, AudioLLMConfig, ChatLLMClient, ImageLLMClient, ImageLLMConfig, VideoLLMClient, VideoLLMConfig};
@@ -365,11 +363,11 @@ impl Hippox {
         let result = futures::executor::block_on(tasks::create_task_with_executable("natural_language".to_string(), input.to_string(), executable));
         if result.is_ok() {
             let task_id = result.unwrap();
-            info!("Created natural language task: {} with input: {}", task_id, input);
+            log::info!("Created natural language task: {} with input: {}", task_id, input);
             HippoxResult::ok(task_id)
         } else {
             let error = result.error.unwrap_or_else(|| "Unknown error".to_string());
-            tracing::error!("Failed to create task: {}", error);
+            log::error!("Failed to create task: {}", error);
             HippoxResult::system_error(format!("Failed to create task: {}", error))
         }
     }
@@ -484,7 +482,7 @@ impl Hippox {
         let intent_result = match pipeline.intent_analysis(&self.scheduler, input, &temp_task_id, Some(model), options.clone()).await {
             Ok(result) => result,
             Err(e) => {
-                tracing::warn!("Intent analysis failed: {}, using raw input", e);
+                log::warn!("Intent analysis failed: {}, using raw input", e);
                 IntentAnalysisResult { categories: vec![], clean_intent: input.to_string() }
             }
         };
