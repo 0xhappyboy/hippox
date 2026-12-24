@@ -17,6 +17,7 @@ use hippox_drivers::{DriverCallback, DriverCategory, Executor, get_all_drivers, 
 use langhub::audio::{AudioLLMOptions, AudioModelProvider};
 use langhub::chat::ChatModelProvider;
 use langhub::image::{ImageLLMOptions, ImageModelProvider};
+use langhub::types::ChatMessage;
 #[cfg(feature = "drivers")]
 use langhub::types::ChatMessage;
 use langhub::video::{VideoLLMOptions, VideoModelProvider};
@@ -802,12 +803,11 @@ impl Hippox {
     ///
     /// # Arguments
     /// * `model` - Mandatory model id used for this heartbeat call.
-    #[cfg(feature = "drivers")]
     pub async fn heartbeat(&self, model: &str) -> HippoxStringResult {
         let mut messages: Vec<ChatMessage> = Vec::new();
         messages.push(ChatMessage::user("hi"));
         // Forward the caller-provided model id.
-        match self.scheduler.chat_raw(messages, Some(model), langhub::chat::LLMOptions::default()).await {
+        match self.llm.chat_with_options(messages, langhub::chat::LLMOptions::default(), Some(model)).await {
             Ok(result) => {
                 let usage = result.extract_usage();
                 let input_tokens = usage.as_ref().map(|u| u.prompt_tokens as u64).unwrap_or(0);
