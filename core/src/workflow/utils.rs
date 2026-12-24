@@ -1,14 +1,25 @@
 //! Shared utility functions for workflow execution
+#[cfg(feature = "drivers")]
 use super::types::{ExecutionStatus, StepResult};
-use crate::{ReactInstruction, StepInterruptionInfo, WorkflowCallback, WorkflowExecutionResult, WorkflowExecutor, t};
+#[cfg(feature = "drivers")]
+use crate::tasks::{StepInterruptionInfo, WorkflowCallback};
+#[cfg(feature = "drivers")]
+use crate::{ReactInstruction, WorkflowExecutionResult, WorkflowExecutor, t};
+#[cfg(feature = "drivers")]
 use hippox_drivers::DriverCall;
+#[cfg(feature = "drivers")]
 use once_cell::sync::Lazy;
+#[cfg(feature = "drivers")]
 use regex::Regex;
+#[cfg(feature = "drivers")]
 use serde_json::Value;
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
 /// Shared regex for variable resolution
+#[cfg(feature = "drivers")]
 pub static VARIABLE_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"\{\{([^}]+)\}\}").unwrap());
 /// Maximum length for output summary (200 characters)
+#[cfg(feature = "drivers")]
 pub const OUTPUT_SUMMARY_MAX_LEN: usize = 200;
 /// Get output summary (truncated for display)
 ///
@@ -17,6 +28,7 @@ pub const OUTPUT_SUMMARY_MAX_LEN: usize = 200;
 ///
 /// # Returns
 /// Truncated string if longer than OUTPUT_SUMMARY_MAX_LEN, otherwise the original string
+#[cfg(feature = "drivers")]
 pub fn get_output_summary(output: &str) -> String {
     if output.len() <= OUTPUT_SUMMARY_MAX_LEN { output.to_string() } else { format!("{}...", &output[..OUTPUT_SUMMARY_MAX_LEN]) }
 }
@@ -27,6 +39,7 @@ pub fn get_output_summary(output: &str) -> String {
 ///
 /// # Returns
 /// Formatted string with step execution summary
+#[cfg(feature = "drivers")]
 pub fn format_step_results(results: &[StepResult]) -> String {
     if results.is_empty() {
         return t!("driver.no_steps_executed").to_string();
@@ -53,6 +66,7 @@ pub fn format_step_results(results: &[StepResult]) -> String {
 ///
 /// # Returns
 /// Formatted string like "1.23s", "456ms", or "<1ms"
+#[cfg(feature = "drivers")]
 pub fn format_duration(ms: u64) -> String {
     if ms >= 1000 {
         format!("{:.2}s", ms as f64 / 1000.0)
@@ -69,6 +83,7 @@ pub fn format_duration(ms: u64) -> String {
 ///
 /// # Returns
 /// Formatted JSON string or "{}" if None
+#[cfg(feature = "drivers")]
 pub fn format_parameters(params: Option<&std::collections::HashMap<String, serde_json::Value>>) -> String {
     match params {
         Some(p) if !p.is_empty() => {
@@ -78,6 +93,7 @@ pub fn format_parameters(params: Option<&std::collections::HashMap<String, serde
         _ => "{}".to_string(),
     }
 }
+#[cfg(feature = "drivers")]
 pub fn parse_react_response(response: &str) -> anyhow::Result<ReactInstruction> {
     let json_str = WorkflowExecutor::extract_json(response);
     let value: Value = serde_json::from_str(&json_str)?;
@@ -103,6 +119,7 @@ pub fn parse_react_response(response: &str) -> anyhow::Result<ReactInstruction> 
     }
     anyhow::bail!("Unable to parse LLM response: {}", response)
 }
+#[cfg(feature = "drivers")]
 pub async fn check_task_interruption(
     task_id: Option<&str>,
     callback: &Option<Arc<dyn WorkflowCallback>>,

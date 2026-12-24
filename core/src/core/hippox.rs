@@ -1,25 +1,33 @@
+#[cfg(feature = "drivers")]
 use crate::core::tasks::{NaturalLanguageTask, PureNaturalLanguageTask};
+#[cfg(feature = "drivers")]
 use crate::driver_scheduler::DriverScheduler;
+#[cfg(feature = "drivers")]
 use crate::prompts::{build_driver_md_prompt, generate_drivers_registry};
-use crate::tasks::{self, ExecutableTask, TaskStatus};
-use crate::workflow::{WorkflowCallback, WorkflowExecutionResult, WorkflowExecutor, WorkflowMode};
+use crate::tasks::{self, ExecutableTask, TaskStatus, WorkflowCallback};
+#[cfg(feature = "drivers")]
+use crate::workflow::{WorkflowExecutionResult, WorkflowExecutor, WorkflowMode};
 use crate::{
     HippoxBatchResult, HippoxBoolResult, HippoxConfig, HippoxResult, HippoxStringResult, HippoxVoidResult, IdentityInformation, IntentAnalysisResult,
     Pipeline, SystemPipeline, WorkflowExecResult, get_config, i18n, needs_format_conversion, t, update_config,
 };
+#[cfg(feature = "drivers")]
 use hippox_drivers::{DriverCallback, DriverCategory, Executor, get_all_drivers, list_drivers_names};
 use langhub::audio::{AudioLLMOptions, AudioModelProvider};
 use langhub::chat::ChatModelProvider;
 use langhub::image::{ImageLLMOptions, ImageModelProvider};
+#[cfg(feature = "drivers")]
 use langhub::types::ChatMessage;
 use langhub::video::{VideoLLMOptions, VideoModelProvider};
 use langhub::{AudioLLMClient, AudioLLMConfig, ChatLLMClient, ImageLLMClient, ImageLLMConfig, VideoLLMClient, VideoLLMConfig};
-use serde_json::{Value, json};
+use log::{error, info};
+#[cfg(feature = "drivers")]
+use serde_json::Value;
+use serde_json::json;
 use std::collections::HashMap;
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use tracing::info;
 /// Global input token count for the entire process
 pub static INPUT_TOKEN_COUNT: AtomicU64 = AtomicU64::new(0);
 /// Global output token count for the entire process
@@ -27,7 +35,9 @@ pub static OUTPUT_TOKEN_COUNT: AtomicU64 = AtomicU64::new(0);
 /// Core engine for Hippox.
 #[derive(Clone)]
 pub struct Hippox {
+    #[cfg(feature = "drivers")]
     scheduler: DriverScheduler,
+    #[cfg(feature = "drivers")]
     executor: Executor,
     is_first_message: Arc<AtomicBool>,
     /// Optional image generation client (attached via `with_image_client`).
@@ -68,10 +78,14 @@ impl Hippox {
         // init llm
         let llm = ChatLLMClient::new_with_key(provider, api_key, extra_keys)?;
         // init llm scheduler
+        #[cfg(feature = "drivers")]
         let scheduler = DriverScheduler::new(llm);
+        #[cfg(feature = "drivers")]
         let executor = Executor::new();
         Ok(Self {
+            #[cfg(feature = "drivers")]
             scheduler,
+            #[cfg(feature = "drivers")]
             executor,
             is_first_message: Arc::new(AtomicBool::new(false)),
             image_client: None,
@@ -88,10 +102,14 @@ impl Hippox {
         let config = get_config();
         i18n::set_language(&config.lang);
         let llm = ChatLLMClient::new_with_key(ChatModelProvider::OpenAI, Some(String::new()), None)?;
+        #[cfg(feature = "drivers")]
         let scheduler = DriverScheduler::new(llm);
+        #[cfg(feature = "drivers")]
         let executor = Executor::new();
         Ok(Self {
+            #[cfg(feature = "drivers")]
             scheduler,
+            #[cfg(feature = "drivers")]
             executor,
             is_first_message: Arc::new(AtomicBool::new(false)),
             image_client: None,
@@ -265,16 +283,19 @@ impl Hippox {
         AudioLLMClient::new_with_config(provider, config)
     }
     /// Notify LLM about updated drivers registry
+    #[cfg(feature = "drivers")]
     pub fn refresh_llm_driver_registry(&self) -> HippoxVoidResult {
         self.is_first_message.store(false, Ordering::SeqCst);
         HippoxResult::ok(())
     }
     /// Notify LLM about updated instances registry
+    #[cfg(feature = "drivers")]
     pub fn refresh_llm_instances(&self) -> HippoxVoidResult {
         self.is_first_message.store(false, Ordering::SeqCst);
         HippoxResult::ok(())
     }
     /// Get current drivers registry as JSON string
+    #[cfg(feature = "drivers")]
     pub fn get_drivers_registry(&self) -> HippoxStringResult {
         HippoxResult::ok(generate_drivers_registry())
     }
@@ -315,6 +336,7 @@ impl Hippox {
     ///
     /// # Returns
     /// The task ID as a string wrapped in HippoxResult
+    #[cfg(feature = "drivers")]
     pub fn submit(
         &self,
         input: &str,
@@ -339,11 +361,11 @@ impl Hippox {
         let result = futures::executor::block_on(tasks::create_task_with_executable("natural_language".to_string(), input.to_string(), executable));
         if result.is_ok() {
             let task_id = result.unwrap();
-            info!("Created natural language task: {} with input: {}", task_id, input);
+            log::info!("Created natural language task: {} with input: {}", task_id, input);
             HippoxResult::ok(task_id)
         } else {
             let error = result.error.unwrap_or_else(|| "Unknown error".to_string());
-            tracing::error!("Failed to create task: {}", error);
+            log::error!("Failed to create task: {}", error);
             HippoxResult::system_error(format!("Failed to create task: {}", error))
         }
     }
@@ -355,6 +377,7 @@ impl Hippox {
     ///
     /// # Returns
     /// Vector of task IDs in the same order as inputs wrapped in HippoxResult
+    #[cfg(feature = "drivers")]
     pub fn submit_batch(
         &self,
         inputs: Vec<(
@@ -378,6 +401,7 @@ impl Hippox {
     }
     /// Submit a pure conversation task without driver registry or workflow execution.
     /// Returns task ID immediately. Only task-level callbacks are triggered.
+    #[cfg(feature = "drivers")]
     pub fn pure_submit(
         &self,
         input: &str,
@@ -394,7 +418,7 @@ impl Hippox {
             HippoxResult::ok(task_id)
         } else {
             let error = result.error.unwrap_or_else(|| "Unknown error".to_string());
-            tracing::error!("Failed to create pure conversation task: {}", error);
+            log::error!("Failed to create pure conversation task: {}", error);
             HippoxResult::system_error(format!("Failed to create task: {}", error))
         }
     }
@@ -406,6 +430,7 @@ impl Hippox {
     ///
     /// # Returns
     /// Vector of results in the same order as inputs wrapped in HippoxBatchResult
+    #[cfg(feature = "drivers")]
     pub async fn execute_batch(
         &self,
         inputs: Vec<(String, WorkflowMode, String, Option<Arc<dyn WorkflowCallback>>, Option<Arc<dyn DriverCallback>>, Option<Vec<&str>>)>,
@@ -433,6 +458,7 @@ impl Hippox {
     /// let result = hippox.execute("What is the weather today?", WorkflowMode::ReAct, "gpt-4o", None, None, None).await?;
     /// println!("{}", result);
     /// ```
+    #[cfg(feature = "drivers")]
     pub async fn execute(
         &self,
         input: &str,
@@ -456,7 +482,7 @@ impl Hippox {
         let intent_result = match pipeline.intent_analysis(&self.scheduler, input, &temp_task_id, Some(model), options.clone()).await {
             Ok(result) => result,
             Err(e) => {
-                tracing::warn!("Intent analysis failed: {}, using raw input", e);
+                log::warn!("Intent analysis failed: {}, using raw input", e);
                 IntentAnalysisResult { categories: vec![], clean_intent: input.to_string() }
             }
         };
@@ -775,6 +801,7 @@ impl Hippox {
     ///
     /// # Arguments
     /// * `model` - Mandatory model id used for this heartbeat call.
+    #[cfg(feature = "drivers")]
     pub async fn heartbeat(&self, model: &str) -> HippoxStringResult {
         let mut messages: Vec<ChatMessage> = Vec::new();
         messages.push(ChatMessage::user("hi"));
@@ -855,6 +882,7 @@ impl Hippox {
         }
     }
     /// List all available atomic drivers
+    #[cfg(feature = "drivers")]
     pub fn list_atomic_drivers(&self) -> HippoxStringResult {
         let drivers = get_all_drivers();
         if drivers.is_empty() {
@@ -869,18 +897,22 @@ impl Hippox {
         HippoxResult::ok(result)
     }
     /// Get all loaded atomic driver names
+    #[cfg(feature = "drivers")]
     pub fn get_driver_names(&self) -> HippoxBatchResult {
         HippoxResult::ok(list_drivers_names())
     }
     /// Check if there are any atomic drivers available
+    #[cfg(feature = "drivers")]
     pub fn has_atomic_drivers(&self) -> HippoxBoolResult {
         HippoxResult::ok(!list_drivers_names().is_empty())
     }
     /// Get the executor
+    #[cfg(feature = "drivers")]
     pub fn executor(&self) -> &Executor {
         &self.executor
     }
     /// Get the scheduler
+    #[cfg(feature = "drivers")]
     pub fn scheduler(&self) -> &DriverScheduler {
         &self.scheduler
     }
@@ -996,7 +1028,7 @@ impl Hippox {
             Err(e) => {
                 // If serialization fails, the tasks have already been removed
                 // Log error but return error result
-                tracing::error!("Failed to serialize tasks: {}", e);
+                error!("Failed to serialize tasks: {}", e);
                 return HippoxResult::system_error(format!("Failed to serialize tasks: {}", e));
             }
         };
@@ -1008,7 +1040,7 @@ impl Hippox {
             Err(e) => {
                 // File write failed, but tasks are already removed!
                 // This is a problem - data loss has occurred.
-                tracing::error!("Failed to write backup file after removing tasks! Data loss occurred. Path: {}, Error: {}", path, e);
+                error!("Failed to write backup file after removing tasks! Data loss occurred. Path: {}, Error: {}", path, e);
                 HippoxResult::system_error(format!("Failed to write file {} after removing tasks (data may be lost): {}", path, e))
             }
         }

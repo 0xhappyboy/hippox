@@ -2,24 +2,37 @@
 //!
 //! This module provides unified driver execution capabilities that can be
 //! used across all workflow modes (ReAct, Batch, Chain, PlanAndExecute).
+#[cfg(feature = "drivers")]
 use super::core::WorkflowExecutor;
+#[cfg(feature = "drivers")]
 use super::types::*;
+#[cfg(feature = "drivers")]
 use crate::prompts::{
     build_consecutive_failures_prompt, build_error_feedback_prompt, build_max_retries_exceeded_prompt, build_timeout_feedback_prompt,
 };
+#[cfg(feature = "drivers")]
 use hippox_drivers::{DriverCall, DriverCallback, DriverContext, Executor};
+#[cfg(feature = "drivers")]
 use langhub::types::ChatMessage;
+#[cfg(feature = "drivers")]
 use serde_json::Value;
+#[cfg(feature = "drivers")]
 use std::collections::{HashMap, HashSet};
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
+#[cfg(feature = "drivers")]
 use std::time::Instant;
 /// Default timeout for individual driver execution (in seconds)
+#[cfg(feature = "drivers")]
 pub const DEFAULT_SKILL_TIMEOUT_SECS: u64 = 60;
 /// Maximum number of retries for a single driver
+#[cfg(feature = "drivers")]
 pub const DEFAULT_MAX_RETRIES_PER_SKILL: usize = 3;
 /// Maximum number of consecutive failures before forcing a decision
+#[cfg(feature = "drivers")]
 pub const DEFAULT_MAX_CONSECUTIVE_FAILURES: usize = 5;
 /// Manages retry state for drivers in the current workflow
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone)]
 pub struct RetryContext {
     /// Maximum retries per driver
@@ -33,6 +46,7 @@ pub struct RetryContext {
     /// Maximum consecutive failures allowed
     max_consecutive_failures: usize,
 }
+#[cfg(feature = "drivers")]
 impl RetryContext {
     pub fn new(max_retries: usize, max_consecutive_failures: usize) -> Self {
         Self { max_retries, retry_counts: HashMap::new(), failed_drivers: HashSet::new(), consecutive_failures: 0, max_consecutive_failures }
@@ -89,6 +103,7 @@ impl RetryContext {
     }
 }
 /// Result of executing a driver with timeout protection
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone)]
 pub enum DriverExecutionResult {
     /// Driver executed successfully with output
@@ -98,6 +113,7 @@ pub enum DriverExecutionResult {
     /// Driver timed out
     Timeout(String),
 }
+#[cfg(feature = "drivers")]
 impl DriverExecutionResult {
     pub fn is_success(&self) -> bool {
         matches!(self, DriverExecutionResult::Success(_))
@@ -123,6 +139,7 @@ impl DriverExecutionResult {
     }
 }
 /// Execute a driver with timeout protection
+#[cfg(feature = "drivers")]
 pub async fn execute_driver_with_timeout(
     executor: &Executor,
     call: &DriverCall,
@@ -143,11 +160,13 @@ pub async fn execute_driver_with_timeout(
     }
 }
 /// Build timeout feedback for LLM
+#[cfg(feature = "drivers")]
 pub fn build_timeout_feedback(driver_name: &str, timeout_secs: u64, retry_count: usize, max_retries: usize) -> ChatMessage {
     let prompt = build_timeout_feedback_prompt(driver_name, timeout_secs, retry_count, max_retries);
     ChatMessage::user(&prompt)
 }
 /// Build error feedback for LLM
+#[cfg(feature = "drivers")]
 pub fn build_error_feedback(
     driver_name: &str,
     error_msg: &str,
@@ -159,16 +178,19 @@ pub fn build_error_feedback(
     ChatMessage::user(&prompt)
 }
 /// Build max retries exceeded feedback for LLM
+#[cfg(feature = "drivers")]
 pub fn build_max_retries_exceeded_feedback(driver_name: &str, max_retries: usize, error_msg: &str) -> ChatMessage {
     let prompt = build_max_retries_exceeded_prompt(driver_name, max_retries, error_msg);
     ChatMessage::user(&prompt)
 }
 /// Build consecutive failures warning for LLM
+#[cfg(feature = "drivers")]
 pub fn build_consecutive_failures_feedback(consecutive_failures: usize, max_consecutive_failures: usize) -> ChatMessage {
     let prompt = build_consecutive_failures_prompt(consecutive_failures, max_consecutive_failures);
     ChatMessage::system(&prompt)
 }
 /// Create a step result from execution result
+#[cfg(feature = "drivers")]
 pub fn create_step_result(call: &DriverCall, result: &DriverExecutionResult) -> StepResult {
     let (output, status) = match result {
         DriverExecutionResult::Success(output) => (output.clone(), ExecutionStatus::Success),
@@ -178,22 +200,27 @@ pub fn create_step_result(call: &DriverCall, result: &DriverExecutionResult) -> 
     StepResult { driver: call.action.clone(), parameters: call.parameters.clone(), output, status }
 }
 /// Create a failed step result from an error
+#[cfg(feature = "drivers")]
 pub fn create_failed_step_result(call: &DriverCall, error: &str) -> StepResult {
     StepResult { driver: call.action.clone(), parameters: call.parameters.clone(), output: error.to_string(), status: ExecutionStatus::Failure }
 }
 /// Create a success step result
+#[cfg(feature = "drivers")]
 pub fn create_success_step_result(call: &DriverCall, output: &str) -> StepResult {
     StepResult { driver: call.action.clone(), parameters: call.parameters.clone(), output: output.to_string(), status: ExecutionStatus::Success }
 }
 /// Check if an error message indicates a timeout
+#[cfg(feature = "drivers")]
 pub fn is_timeout_error(error_msg: &str) -> bool {
     error_msg.contains("timed out") || error_msg.contains("timeout")
 }
 /// Check if a result is a timeout
+#[cfg(feature = "drivers")]
 pub fn result_is_timeout(result: &DriverExecutionResult) -> bool {
     matches!(result, DriverExecutionResult::Timeout(_))
 }
 /// Get error message from result
+#[cfg(feature = "drivers")]
 pub fn get_error_message(result: &DriverExecutionResult) -> Option<&str> {
     match result {
         DriverExecutionResult::Failure(msg) => Some(msg),
@@ -202,6 +229,7 @@ pub fn get_error_message(result: &DriverExecutionResult) -> Option<&str> {
     }
 }
 /// Get timeout value (from executor or default)
+#[cfg(feature = "drivers")]
 pub fn get_timeout_secs(executor: &WorkflowExecutor) -> u64 {
     DEFAULT_SKILL_TIMEOUT_SECS
 }

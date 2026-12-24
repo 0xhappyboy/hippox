@@ -6,9 +6,10 @@ use crate::download_to_file;
 use langhub::image::ImageUsage;
 use langhub::image::{ImageLLMOptions, ImageLLMResult, ImageModelProvider, ImageTask, ImageTaskStatus};
 use langhub::{ImageLLMClient, ImageLLMConfig};
+use log::info;
+use log::warn;
 use serde::{Deserialize, Serialize};
 use std::time::SystemTime;
-use tracing::{info, warn};
 use uuid::Uuid;
 /// Status of a single image generation task (public-facing, serializable).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

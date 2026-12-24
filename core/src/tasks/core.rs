@@ -1,6 +1,6 @@
 //! Data models for task management
+use super::callback::WorkflowCallback;
 use super::executor::ExecutableTask;
-use crate::workflow::WorkflowCallback;
 use crate::{TaskLifecycleEvent, TaskStateUpdater, publish_task_pool_event};
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};

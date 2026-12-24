@@ -1,7 +1,6 @@
 use base64::Engine;
 use langhub::types::LangHubResult;
-use tracing::debug;
-
+use log::debug;
 /// Download a URL to a local file.
 pub async fn download_to_file(url: &str, dest: &std::path::Path) -> LangHubResult<()> {
     let resp = reqwest::get(url).await.map_err(|e| langhub::types::LangHubError::LLMError(format!("HTTP error: {}", e)))?;

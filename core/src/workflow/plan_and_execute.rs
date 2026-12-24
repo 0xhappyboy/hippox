@@ -1,22 +1,37 @@
 //! Plan-and-Execute mode workflow execution
+#[cfg(feature = "drivers")]
 use super::core::WorkflowExecutor;
+#[cfg(feature = "drivers")]
 use super::retry::*;
+#[cfg(feature = "drivers")]
 use super::types::*;
+#[cfg(feature = "drivers")]
 use super::utils::VARIABLE_REGEX;
+#[cfg(feature = "drivers")]
 use crate::prompts::build_plan_prompt;
+#[cfg(feature = "drivers")]
 use crate::t;
+#[cfg(feature = "drivers")]
+use crate::tasks::WorkflowCallback;
+#[cfg(feature = "drivers")]
 use crate::{DriverScheduler, TASK_STEP_SIGNAL_BUS, check_task_interruption};
+#[cfg(feature = "drivers")]
 use hippox_drivers::{DriverCall, DriverCallback, DriverContext, Executor};
+#[cfg(feature = "drivers")]
 use serde_json::Value;
+#[cfg(feature = "drivers")]
 use std::collections::HashMap;
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
+#[cfg(feature = "drivers")]
 use std::time::Instant;
-use tracing::info;
+#[cfg(feature = "drivers")]
 pub fn parse_plan_response(response: &str) -> anyhow::Result<PlanInstruction> {
     let json_str = WorkflowExecutor::extract_json(response);
     let instruction: PlanInstruction = serde_json::from_str(&json_str)?;
     Ok(instruction)
 }
+#[cfg(feature = "drivers")]
 fn resolve_value_ref(value_ref: &ValueRef, context: &Workflow) -> Value {
     match value_ref {
         ValueRef::Literal(value) => value.clone(),
@@ -33,6 +48,7 @@ fn resolve_value_ref(value_ref: &ValueRef, context: &Workflow) -> Value {
         ValueRef::Expression(expr) => Value::String(expr.expr.clone()),
     }
 }
+#[cfg(feature = "drivers")]
 fn resolve_variables_deep(value: &Value, context: &HashMap<String, Value>) -> Value {
     if let Some(s) = value.as_str() {
         if s.contains("{{") && s.contains("}}") {
@@ -77,6 +93,7 @@ fn resolve_variables_deep(value: &Value, context: &HashMap<String, Value>) -> Va
     }
     value.clone()
 }
+#[cfg(feature = "drivers")]
 fn evaluate_condition(condition: &Condition, context: &Workflow) -> bool {
     let left = resolve_value_ref(&condition.left, context);
     let right = resolve_value_ref(&condition.right, context);
@@ -106,6 +123,7 @@ fn evaluate_condition(condition: &Condition, context: &Workflow) -> bool {
     }
 }
 /// Execute a single plan step with retry and timeout
+#[cfg(feature = "drivers")]
 async fn execute_plan_step_with_retry(
     executor: &Executor,
     call: DriverCall,
@@ -147,13 +165,13 @@ async fn execute_plan_step_with_retry(
                 }
                 last_error = Some(error_msg.clone());
                 if retry_context.can_retry(&step_name) {
-                    info!("Retrying plan step '{}' (attempt {}/{})", step_name, retry_context.get_retry_count(&step_name), max_retries);
+                    log::info!("Retrying plan step '{}' (attempt {}/{})", step_name, retry_context.get_retry_count(&step_name), max_retries);
                     continue;
                 } else {
                     // Check if we should skip on error
                     if let Some(action) = on_error_action {
                         if action == "skip" {
-                            info!("Skipping plan step '{}' after {} retries", step_name, max_retries);
+                            log::info!("Skipping plan step '{}' after {} retries", step_name, max_retries);
                             return Err(anyhow::anyhow!("SKIPPED: {}", last_error.unwrap_or_default()));
                         }
                     }
@@ -163,6 +181,7 @@ async fn execute_plan_step_with_retry(
         }
     }
 }
+#[cfg(feature = "drivers")]
 async fn execute_workflow_plan(executor: &WorkflowExecutor, plan: &WorkflowPlan, task_id: Option<&str>) -> anyhow::Result<(String, usize, usize)> {
     let mut context = Workflow::new();
     for (key, value) in &plan.parameters {
@@ -193,7 +212,7 @@ async fn execute_workflow_plan(executor: &WorkflowExecutor, plan: &WorkflowPlan,
         // Check condition
         if let Some(condition) = &step.condition {
             if !evaluate_condition(condition, &context) {
-                info!("Step {} condition not met, skipping", step.id);
+                log::info!("Step {} condition not met, skipping", step.id);
                 continue;
             }
         }
@@ -252,7 +271,7 @@ async fn execute_workflow_plan(executor: &WorkflowExecutor, plan: &WorkflowPlan,
                         error: Some(actual_error.to_string()),
                     });
                     failed_count += 1;
-                    info!("Plan step '{}' skipped after retries, continuing chain", step.id);
+                    log::info!("Plan step '{}' skipped after retries, continuing chain", step.id);
                     continue;
                 }
                 // Check if this step has on_error handling
@@ -268,7 +287,7 @@ async fn execute_workflow_plan(executor: &WorkflowExecutor, plan: &WorkflowPlan,
                                 error: Some(e.to_string()),
                             });
                             failed_count += 1;
-                            info!("Plan step '{}' skipped via error handler, continuing chain", step.id);
+                            log::info!("Plan step '{}' skipped via error handler, continuing chain", step.id);
                             continue;
                         }
                         "fail" => {
@@ -292,6 +311,7 @@ async fn execute_workflow_plan(executor: &WorkflowExecutor, plan: &WorkflowPlan,
     };
     Ok((final_output, success_count, failed_count))
 }
+#[cfg(feature = "drivers")]
 fn value_ref_to_value(value_ref: &ValueRef) -> Value {
     match value_ref {
         ValueRef::Literal(value) => value.clone(),
@@ -299,6 +319,7 @@ fn value_ref_to_value(value_ref: &ValueRef) -> Value {
         ValueRef::Expression(expr) => Value::String(format!("$expr:{}", expr.expr)),
     }
 }
+#[cfg(feature = "drivers")]
 pub async fn execute_plan_and_execute_with_categories(
     executor: &WorkflowExecutor,
     scheduler: &DriverScheduler,

@@ -1,9 +1,12 @@
 //! Internal task implementations for Hippox core
+#[cfg(feature = "drivers")]
 use crate::driver_scheduler::DriverScheduler;
 use crate::pipeline::{Pipeline, SystemPipeline, WorkflowExecResult, needs_format_conversion};
 use crate::t;
-use crate::tasks::{ExecutableTask, TaskStateUpdater};
-use crate::workflow::{WorkflowCallback, WorkflowExecutionResult, WorkflowExecutor};
+use crate::tasks::{ExecutableTask, TaskStateUpdater, WorkflowCallback};
+#[cfg(feature = "drivers")]
+use crate::workflow::{WorkflowExecutionResult, WorkflowExecutor};
+#[cfg(feature = "drivers")]
 use hippox_drivers::DriverCallback;
 use langhub::types::ChatMessage;
 use serde_json::Value;
@@ -12,7 +15,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Instant;
-use tracing::info;
+#[cfg(feature = "drivers")]
 #[derive(Debug)]
 pub(crate) struct NaturalLanguageTask {
     input: String,
@@ -25,6 +28,7 @@ pub(crate) struct NaturalLanguageTask {
     disabled_drivers: Option<Vec<String>>,
     options: langhub::chat::LLMOptions,
 }
+#[cfg(feature = "drivers")]
 impl NaturalLanguageTask {
     pub(crate) fn new(
         input: String,
@@ -51,6 +55,7 @@ impl NaturalLanguageTask {
         self.disabled_drivers.as_deref()
     }
 }
+#[cfg(feature = "drivers")]
 impl ExecutableTask for NaturalLanguageTask {
     fn execute(&self, state_updater: TaskStateUpdater) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
         let workflow_callback = self.workflow_callback.clone();
@@ -68,7 +73,7 @@ impl ExecutableTask for NaturalLanguageTask {
             let intent_result = match pipeline.intent_analysis(&scheduler, &input, &task_id, Some(model.as_str()), self.options.clone()).await {
                 Ok(result) => result,
                 Err(e) => {
-                    tracing::warn!("Intent analysis failed: {}, using raw input", e);
+                    log::warn!("Intent analysis failed: {}, using raw input", e);
                     crate::pipeline::IntentAnalysisResult { categories: vec![], clean_intent: input.clone() }
                 }
             };
@@ -117,10 +122,10 @@ impl ExecutableTask for NaturalLanguageTask {
                     }
                 }
                 WorkflowExecutionResult::Paused { .. } => {
-                    info!("Task {} was paused", task_id);
+                    log::info!("Task {} was paused", task_id);
                 }
                 WorkflowExecutionResult::Cancelled { .. } => {
-                    info!("Task {} was cancelled", task_id);
+                    log::info!("Task {} was cancelled", task_id);
                 }
                 WorkflowExecutionResult::Failed { error, .. } => {
                     state_updater.update_workflow_failed(&error).await;
@@ -144,6 +149,7 @@ impl ExecutableTask for NaturalLanguageTask {
         self.driver_callback.clone()
     }
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug)]
 pub(crate) struct PureNaturalLanguageTask {
     input: String,
@@ -152,6 +158,7 @@ pub(crate) struct PureNaturalLanguageTask {
     workflow_callback: Option<Arc<dyn WorkflowCallback>>,
     options: langhub::chat::LLMOptions,
 }
+#[cfg(feature = "drivers")]
 impl PureNaturalLanguageTask {
     pub(crate) fn new(
         input: String,
@@ -163,6 +170,7 @@ impl PureNaturalLanguageTask {
         Self { input, scheduler, model, workflow_callback, options }
     }
 }
+#[cfg(feature = "drivers")]
 impl ExecutableTask for PureNaturalLanguageTask {
     fn execute(&self, state_updater: TaskStateUpdater) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
         let workflow_callback = self.workflow_callback.clone();

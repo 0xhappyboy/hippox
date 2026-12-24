@@ -5,9 +5,10 @@ use crate::base64_decode_to_file;
 use crate::download_to_file;
 use langhub::audio::{AudioLLMOptions, AudioLLMResult, AudioModelProvider, AudioTask, AudioTaskStatus, AudioUsage};
 use langhub::{AudioLLMClient, AudioLLMConfig};
+use log::info;
+use log::warn;
 use serde::{Deserialize, Serialize};
 use std::time::SystemTime;
-use tracing::{info, warn};
 use uuid::Uuid;
 /// Status of a single audio generation task (public-facing, serializable).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

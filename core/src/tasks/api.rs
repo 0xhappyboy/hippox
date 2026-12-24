@@ -1,7 +1,7 @@
 //! Public API functions for task management
+use super::callback::WorkflowCallback;
 use super::core::{MAX_HISTORY_TASKS, TASK_POOL, Task, TaskPool, TaskStatus};
 use super::executor::ExecutableTask;
-use crate::workflow::WorkflowCallback;
 use crate::{HippoxBatchResult, HippoxBoolResult, HippoxResult, HippoxStringResult, HippoxVoidResult};
 use std::sync::Arc;
 use std::time::Duration;

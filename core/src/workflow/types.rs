@@ -1,14 +1,22 @@
 //! Type definitions for workflow execution
+#[cfg(feature = "drivers")]
 use async_trait::async_trait;
+#[cfg(feature = "drivers")]
 use hippox_drivers::DriverCall;
+#[cfg(feature = "drivers")]
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "drivers")]
 use serde_json::Value;
+#[cfg(feature = "drivers")]
 use std::collections::HashMap;
+#[cfg(feature = "drivers")]
 use std::fmt::Debug;
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
 /// Workflow execution mode enumeration
 ///
 /// Defines the strategy for processing user requests and executing drivers.
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum WorkflowMode {
     /// ReAct mode: Think → Act → Observe loop
@@ -36,11 +44,13 @@ pub enum WorkflowMode {
     /// LLM calls: 1 (generates plan) + optional for dynamic decisions
     PlanAndExecute,
 }
+#[cfg(feature = "drivers")]
 impl Default for WorkflowMode {
     fn default() -> Self {
         WorkflowMode::ReAct
     }
 }
+#[cfg(feature = "drivers")]
 impl std::fmt::Display for WorkflowMode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -53,6 +63,7 @@ impl std::fmt::Display for WorkflowMode {
 }
 /// Workflow execution result
 /// Workflow execution result
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone)]
 pub enum WorkflowExecutionResult {
     Completed(String),
@@ -74,6 +85,7 @@ pub enum WorkflowExecutionResult {
         completed_steps: usize,
     },
 }
+#[cfg(feature = "drivers")]
 impl WorkflowExecutionResult {
     pub fn is_completed(&self) -> bool {
         matches!(self, WorkflowExecutionResult::Completed(_) | WorkflowExecutionResult::CompletedWithRaw { .. })
@@ -105,39 +117,17 @@ impl WorkflowExecutionResult {
         self.raw_json()
     }
 }
-/// Step interruption info for callback
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StepInterruptionInfo {
-    pub interrupted: bool,
-    pub reason: String,
-    pub step_index: usize,
-    pub step_name: String,
-    pub checkpoint: Option<String>,
-}
-/// Workflow execution callback trait
-#[async_trait]
-pub trait WorkflowCallback: Send + Sync + Debug {
-    async fn on_step_start(&self, task_id: &str, step_name: &str, step_index: usize, input: Option<&HashMap<String, Value>>);
-    async fn on_step_success(&self, task_id: &str, step_name: &str, step_index: usize, output: &str, duration_ms: u64);
-    async fn on_step_failure(&self, task_id: &str, step_name: &str, step_index: usize, error: &str, duration_ms: u64);
-    async fn on_step_timeout(&self, task_id: &str, step_name: &str, step_index: usize, error: &str, duration_ms: u64);
-    async fn on_step_interrupted(&self, task_id: &str, info: &StepInterruptionInfo);
-    async fn on_workflow_complete(&self, task_id: &str, final_output: &str, total_duration_ms: u64, total_steps: usize);
-    async fn on_workflow_failed(&self, task_id: &str, error: &str, total_duration_ms: u64, total_steps: usize);
-    async fn on_workflow_cancelled(&self, task_id: &str, total_duration_ms: u64, total_steps: usize);
-    async fn on_workflow_paused(&self, task_id: &str, checkpoint: Option<&str>, total_duration_ms: u64, total_steps: usize);
-    async fn on_workflow_resumed(&self, task_id: &str, total_duration_ms: u64, total_steps: usize) {
-        let _ = (task_id, total_duration_ms, total_steps);
-    }
-}
+#[cfg(feature = "drivers")]
 pub fn truncate_output(output: &str, max_len: usize) -> String {
     if output.len() <= max_len { output.to_string() } else { format!("{}...", &output[..max_len]) }
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone)]
 pub struct Workflow {
     pub variables: HashMap<String, Value>,
     pub step_results: Vec<WorkflowStepResult>,
 }
+#[cfg(feature = "drivers")]
 impl Workflow {
     pub fn new() -> Self {
         Self { variables: HashMap::new(), step_results: Vec::new() }
@@ -155,11 +145,13 @@ impl Workflow {
         &self.step_results
     }
 }
+#[cfg(feature = "drivers")]
 impl Default for Workflow {
     fn default() -> Self {
         Self::new()
     }
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone)]
 pub struct WorkflowStepResult {
     pub step_id: String,
@@ -169,6 +161,7 @@ pub struct WorkflowStepResult {
     pub success: bool,
     pub error: Option<String>,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct WorkflowStep {
     pub id: String,
@@ -181,6 +174,7 @@ pub struct WorkflowStep {
     #[serde(default)]
     pub on_error: Option<ErrorHandler>,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(untagged)]
 pub enum ValueRef {
@@ -188,22 +182,26 @@ pub enum ValueRef {
     Reference(Reference),
     Expression(Expression),
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Reference {
     #[serde(rename = "$ref")]
     pub path: String,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Expression {
     #[serde(rename = "$expr")]
     pub expr: String,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct Condition {
     pub op: String,
     pub left: ValueRef,
     pub right: ValueRef,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct ErrorHandler {
     pub action: String,
@@ -212,6 +210,7 @@ pub struct ErrorHandler {
     #[serde(default)]
     pub max_retries: Option<u32>,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct WorkflowPlan {
     pub name: Option<String>,
@@ -219,17 +218,20 @@ pub struct WorkflowPlan {
     #[serde(default)]
     pub parameters: HashMap<String, Value>,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 pub struct PlanInstruction {
     pub mode: String,
     pub plan: Option<WorkflowPlan>,
     pub message: Option<String>,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExecutionStatus {
     Success,
     Failure,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StepResult {
     pub driver: String,
@@ -237,6 +239,7 @@ pub struct StepResult {
     pub output: String,
     pub status: ExecutionStatus,
 }
+#[cfg(feature = "drivers")]
 impl StepResult {
     pub fn to_string(&self) -> String {
         let status_str = match self.status {
@@ -246,6 +249,7 @@ impl StepResult {
         format!("{} Executed driver '{}' with parameters {:?}\nResult: {}", status_str, self.driver, self.parameters, self.output)
     }
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkflowCheckpoint {
     pub last_completed_step: usize,
@@ -254,16 +258,19 @@ pub struct WorkflowCheckpoint {
     pub mode: WorkflowMode,
     pub metadata: HashMap<String, String>,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug)]
 pub enum ReactInstruction {
     Done(String),
     Single(DriverCall),
     Batch(Vec<DriverCall>),
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug)]
 pub struct ChainPlan {
     pub steps: Vec<ChainStepDef>,
 }
+#[cfg(feature = "drivers")]
 #[derive(Debug)]
 pub struct ChainStepDef {
     pub action: String,

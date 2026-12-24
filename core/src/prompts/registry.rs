@@ -1,12 +1,13 @@
 //! Registry generation for drivers and instances
-
 use crate::get_config;
+#[cfg(feature = "drivers")]
 use hippox_drivers::{
     get_all_categorys, get_all_drivers, get_driver_by_name, get_drivers_by_category, get_drivers_by_category_list, get_registry, list_drivers_names,
 };
+#[cfg(feature = "drivers")]
 use serde_json::{Value, json};
-
 /// Generate drivers registry (atomic drivers metadata)
+#[cfg(feature = "drivers")]
 pub fn generate_drivers_registry() -> String {
     let drivers = get_all_drivers();
     let registry: Vec<serde_json::Value> = drivers
@@ -24,8 +25,8 @@ pub fn generate_drivers_registry() -> String {
         .collect();
     serde_json::to_string_pretty(&registry).unwrap_or_else(|_| "[]".to_string())
 }
-
 /// Generate filtered drivers registry by categories
+#[cfg(feature = "drivers")]
 pub fn generate_drivers_registry_by_categories(categories: &[String], disabled: Option<&[String]>) -> String {
     if categories.is_empty() {
         return "[]".to_string();
@@ -48,8 +49,8 @@ pub fn generate_drivers_registry_by_categories(categories: &[String], disabled: 
         .collect();
     serde_json::to_string_pretty(&registry).unwrap_or_else(|_| "[]".to_string())
 }
-
 /// Generate minimal drivers registry (only name, desc, category) - for ultra-low token usage
+#[cfg(feature = "drivers")]
 pub fn generate_minimal_drivers_registry() -> String {
     let drivers = get_all_drivers();
     let registry: Vec<serde_json::Value> = drivers
@@ -64,8 +65,8 @@ pub fn generate_minimal_drivers_registry() -> String {
         .collect();
     serde_json::to_string_pretty(&registry).unwrap_or_else(|_| "[]".to_string())
 }
-
 /// Generate filtered minimal drivers registry by categories
+#[cfg(feature = "drivers")]
 pub fn generate_minimal_drivers_registry_by_categories(categories: &[String], disabled: Option<&[String]>) -> String {
     if categories.is_empty() {
         return "[]".to_string();
@@ -85,17 +86,14 @@ pub fn generate_minimal_drivers_registry_by_categories(categories: &[String], di
         .collect();
     serde_json::to_string_pretty(&registry).unwrap_or_else(|_| "[]".to_string())
 }
-
+#[cfg(feature = "drivers")]
 pub fn get_all_categories() -> Vec<String> {
     get_all_categorys()
 }
-
-#[cfg(test)]
+#[cfg(all(test, feature = "drivers"))]
 mod tests {
-    use crate::prompts::build_intent_parser_prompt;
-
     use super::*;
-
+    use crate::prompts::build_intent_parser_prompt;
     #[test]
     fn test_get_all_categories() {
         let prompts = build_intent_parser_prompt("test");

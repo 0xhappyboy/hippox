@@ -1,9 +1,10 @@
-use crate::{
-    DriverScheduler, FormatResult, IntentAnalysisResult, IntentParseResult, Pipeline, WorkflowCallback, WorkflowExecResult, WorkflowExecutor,
-    WorkflowMode,
-    prompts::{build_format_conversion_prompt, build_intent_parser_prompt},
-};
+#[cfg(feature = "drivers")]
+use crate::tasks::WorkflowCallback;
+#[cfg(feature = "drivers")]
+use crate::{DriverScheduler, WorkflowExecResult, WorkflowExecutor, WorkflowMode, prompts::build_intent_parser_prompt};
+use crate::{FormatResult, IntentAnalysisResult, IntentParseResult, Pipeline, prompts::build_format_conversion_prompt};
 use async_trait::async_trait;
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
 /// Default implementation of Pipeline trait
 #[derive(Debug, Clone, Default)]
@@ -15,6 +16,7 @@ impl SystemPipeline {
     /// Internal: Parse raw input to extract clean intent, categories, and format
     ///
     /// `model` - Optional model id override forwarded to the LLM call.
+    #[cfg(feature = "drivers")]
     async fn parse_intent(
         &self,
         scheduler: &DriverScheduler,
@@ -40,6 +42,7 @@ impl SystemPipeline {
     /// Execute the workflow, forwarding the model id.
     ///
     /// `model` - Optional model id override forwarded to every LLM call.
+    #[cfg(feature = "drivers")]
     pub async fn execute_workflow(
         &self,
         scheduler: &DriverScheduler,
@@ -71,6 +74,7 @@ impl SystemPipeline {
 #[async_trait]
 impl Pipeline for SystemPipeline {
     /// Step 1: Analyze user intent
+    #[cfg(feature = "drivers")]
     async fn intent_analysis(
         &self,
         scheduler: &DriverScheduler,
@@ -83,6 +87,7 @@ impl Pipeline for SystemPipeline {
         Ok(IntentAnalysisResult { categories: parsed.skill_categories, clean_intent: parsed.clean_intent })
     }
     /// Step 2: Core workflow execution
+    #[cfg(feature = "drivers")]
     async fn workflow_execution(
         &self,
         _mode: WorkflowMode,
@@ -104,6 +109,7 @@ impl Pipeline for SystemPipeline {
         WorkflowExecResult { json_output, original_input: input.to_string() }
     }
     /// Step 3: Without format specification
+    #[cfg(feature = "drivers")]
     async fn response_formatting(
         &self,
         scheduler: &DriverScheduler,
@@ -121,7 +127,7 @@ impl Pipeline for SystemPipeline {
         let final_output = match scheduler.generate_with_task(&prompt, task_id, model, options).await {
             Ok(resp) => resp,
             Err(e) => {
-                tracing::warn!("Response formatting failed: {}, returning original JSON", e);
+                log::warn!("Response formatting failed: {}, returning original JSON", e);
                 json_output.to_string()
             }
         };

@@ -6,9 +6,10 @@ use crate::download_to_file;
 use langhub::video::VideoUsage;
 use langhub::video::{VideoLLMOptions, VideoLLMResult, VideoModelProvider, VideoTask, VideoTaskStatus};
 use langhub::{VideoLLMClient, VideoLLMConfig};
+use log::info;
+use log::warn;
 use serde::{Deserialize, Serialize};
 use std::time::SystemTime;
-use tracing::{debug, info, warn};
 use uuid::Uuid;
 /// Status of a single video generation task (public-facing, serializable).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

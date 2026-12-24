@@ -1,8 +1,9 @@
 //! Executor trait and state updater for tasks
+use super::callback::WorkflowCallback;
 use super::core::{TASK_POOL, TaskPool, TaskStatus};
 use crate::hippox::{INPUT_TOKEN_COUNT, OUTPUT_TOKEN_COUNT};
-use crate::workflow::WorkflowCallback;
 use crate::{StepStatus, TaskLifecycleEvent, publish_task_pool_event};
+#[cfg(feature = "drivers")]
 use hippox_drivers::DriverCallback;
 use std::future::Future;
 use std::pin::Pin;
@@ -22,6 +23,7 @@ pub trait ExecutableTask: Send + Sync + Debug {
         None
     }
     /// Get the driver callback if available
+    #[cfg(feature = "drivers")]
     fn get_driver_callback(&self) -> Option<Arc<dyn DriverCallback>> {
         None
     }

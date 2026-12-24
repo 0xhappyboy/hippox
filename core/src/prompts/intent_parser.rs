@@ -1,7 +1,6 @@
 //! Intent parser prompt template
-
+#[cfg(feature = "drivers")]
 use hippox_drivers::get_driver_category_name_and_describe;
-
 /// Builds a prompt for LLM to extract intent and required driver categories from user input.
 ///
 /// The LLM analyzes the user message and returns a JSON object containing:
@@ -20,12 +19,10 @@ use hippox_drivers::get_driver_category_name_and_describe;
 /// Input: "Search for Rust tutorials and return as XML"
 /// Output: {"clean_intent": "Search for Rust tutorials", "skill_categories": ["browser", "net"]}
 /// ```
+#[cfg(feature = "drivers")]
 pub fn build_intent_parser_prompt(input: &str) -> String {
     let categories = get_driver_category_name_and_describe();
-    let categories_list: Vec<String> = categories
-        .iter()
-        .map(|(name, desc)| format!("{} → {}", desc, name))
-        .collect();
+    let categories_list: Vec<String> = categories.iter().map(|(name, desc)| format!("{} → {}", desc, name)).collect();
     let categories_str = categories_list.join("\n");
     format!(
         r#"## FINAL INSTRUCTION - HIGHEST PRIORITY

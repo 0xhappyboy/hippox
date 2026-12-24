@@ -1,5 +1,7 @@
-use crate::{DriverScheduler, WorkflowCallback, WorkflowExecutor, WorkflowMode};
+#[cfg(feature = "drivers")]
+use crate::{DriverScheduler, WorkflowExecutor, WorkflowMode};
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
 /// Intent analysis result from Step 1
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -29,6 +31,7 @@ pub trait Pipeline: Send + Sync {
     /// Step 1: Analyze user intent into driver categories
     ///
     /// `model` - Optional model id override forwarded to the LLM call.
+    #[cfg(feature = "drivers")]
     async fn intent_analysis(
         &self,
         scheduler: &DriverScheduler,
@@ -40,6 +43,7 @@ pub trait Pipeline: Send + Sync {
     /// Step 2: Core workflow execution
     ///
     /// `model` - Optional model id override forwarded to the LLM call.
+    #[cfg(feature = "drivers")]
     async fn workflow_execution(
         &self,
         mode: WorkflowMode,
@@ -53,6 +57,7 @@ pub trait Pipeline: Send + Sync {
     /// Step 3: Format conversion based on user's structure requirements
     ///
     /// `model` - Optional model id override forwarded to the LLM call.
+    #[cfg(feature = "drivers")]
     async fn response_formatting(
         &self,
         scheduler: &DriverScheduler,

@@ -1,27 +1,38 @@
 //! Chain mode workflow execution
+#[cfg(feature = "drivers")]
 use super::core::WorkflowExecutor;
+#[cfg(feature = "drivers")]
 use super::retry::*;
+#[cfg(feature = "drivers")]
 use super::types::*;
+#[cfg(feature = "drivers")]
 use super::utils::{VARIABLE_REGEX, format_step_results};
+#[cfg(feature = "drivers")]
 use crate::prompts::build_chain_prompt;
+#[cfg(feature = "drivers")]
 use crate::t;
+#[cfg(feature = "drivers")]
+use crate::tasks::WorkflowCallback;
+#[cfg(feature = "drivers")]
 use crate::{DriverScheduler, TASK_STEP_SIGNAL_BUS, check_task_interruption};
+#[cfg(feature = "drivers")]
 use hippox_drivers::{DriverCall, DriverCallback, DriverContext, Executor};
+#[cfg(feature = "drivers")]
 use serde_json::{Value, json};
+#[cfg(feature = "drivers")]
 use std::collections::HashMap;
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
+#[cfg(feature = "drivers")]
 use std::time::Instant;
 /// Parse the LLM response into a ChainPlan.
-///
-/// The expected response format is a JSON object with:
-/// - `mode`: Must be "chain"
-/// - `steps`: Array of step definitions, each with action, parameters, and optional output_as
 ///
 /// # Arguments
 /// * `response` - The raw LLM response string
 ///
 /// # Returns
 /// A ChainPlan containing the parsed steps
+#[cfg(feature = "drivers")]
 pub fn parse_chain_response(response: &str) -> anyhow::Result<ChainPlan> {
     let json_str = WorkflowExecutor::extract_json(response);
     let value: Value = serde_json::from_str(&json_str)?;
@@ -45,15 +56,13 @@ pub fn parse_chain_response(response: &str) -> anyhow::Result<ChainPlan> {
 }
 /// Resolve variable placeholders in a value using context.
 ///
-/// Supports `{{variable_name}}` syntax for variable substitution.
-/// This is used to resolve parameters before driver execution.
-///
 /// # Arguments
 /// * `value` - The value containing potential variable placeholders
 /// * `context` - The context map containing variable values
 ///
 /// # Returns
 /// The resolved value with variables substituted
+#[cfg(feature = "drivers")]
 fn resolve_variables_deep(value: &Value, context: &HashMap<String, Value>) -> Value {
     if let Some(s) = value.as_str() {
         if s.contains("{{") && s.contains("}}") {
@@ -100,12 +109,6 @@ fn resolve_variables_deep(value: &Value, context: &HashMap<String, Value>) -> Va
 }
 /// Execute a single chain step with retry and timeout protection.
 ///
-/// This function handles the complete lifecycle of a single chain step:
-/// - Executes the driver with timeout protection
-/// - Automatically retries on failure or timeout (up to max_retries)
-/// - Triggers appropriate callbacks for each attempt
-/// - Returns Ok(output) on success, Err(error) after all retries exhausted
-///
 /// # Arguments
 /// * `executor` - The driver executor
 /// * `call` - The driver call to execute
@@ -119,6 +122,7 @@ fn resolve_variables_deep(value: &Value, context: &HashMap<String, Value>) -> Va
 ///
 /// # Returns
 /// Ok(String) on success, Err(anyhow::Error) after all retries are exhausted
+#[cfg(feature = "drivers")]
 async fn execute_chain_step_with_retry(
     executor: &Executor,
     call: DriverCall,
@@ -168,12 +172,6 @@ async fn execute_chain_step_with_retry(
 }
 /// Execute a chain workflow with category filtering.
 ///
-/// This is the main entry point for chain mode execution. It:
-/// 1. Generates a chain plan using LLM with filtered drivers
-/// 2. Executes each step sequentially
-/// 3. Records all results (success and failure)
-/// 4. Continues execution even if individual steps fail
-///
 /// # Arguments
 /// * `executor` - The workflow executor
 /// * `scheduler` - The driver scheduler for LLM interactions
@@ -183,6 +181,7 @@ async fn execute_chain_step_with_retry(
 ///
 /// # Returns
 /// A WorkflowExecutionResult containing all step results
+#[cfg(feature = "drivers")]
 pub async fn execute_chain_with_categories(
     executor: &WorkflowExecutor,
     scheduler: &DriverScheduler,

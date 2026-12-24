@@ -1,16 +1,31 @@
 //! ReAct mode workflow execution
+#[cfg(feature = "drivers")]
 use super::batch::execute_batch_plan;
+#[cfg(feature = "drivers")]
 use super::core::WorkflowExecutor;
+#[cfg(feature = "drivers")]
 use super::retry::*;
+#[cfg(feature = "drivers")]
 use super::types::*;
+#[cfg(feature = "drivers")]
 use super::utils::format_step_results;
+#[cfg(feature = "drivers")]
 use crate::prompts::build_react_prompt;
+#[cfg(feature = "drivers")]
+use crate::tasks::WorkflowCallback;
+#[cfg(feature = "drivers")]
 use crate::{DriverScheduler, TASK_STEP_SIGNAL_BUS, check_task_interruption, parse_react_response, t};
+#[cfg(feature = "drivers")]
 use hippox_drivers::{DriverCall, DriverCallback, DriverContext};
+#[cfg(feature = "drivers")]
 use langhub::types::ChatMessage;
+#[cfg(feature = "drivers")]
 use serde_json::Value;
+#[cfg(feature = "drivers")]
 use std::collections::{HashMap, HashSet};
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
+#[cfg(feature = "drivers")]
 use std::time::Instant;
 /// Execute a ReAct workflow with category filtering.
 ///
@@ -23,6 +38,7 @@ use std::time::Instant;
 ///
 /// # Returns
 /// A WorkflowExecutionResult containing the final response and execution history
+#[cfg(feature = "drivers")]
 pub async fn execute_react_with_categories(
     executor: &WorkflowExecutor,
     scheduler: &DriverScheduler,

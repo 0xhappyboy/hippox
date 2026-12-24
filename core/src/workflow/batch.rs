@@ -1,15 +1,29 @@
 //! Batch mode workflow execution
+#[cfg(feature = "drivers")]
 use super::core::WorkflowExecutor;
+#[cfg(feature = "drivers")]
 use super::retry::*;
+#[cfg(feature = "drivers")]
 use super::types::*;
+#[cfg(feature = "drivers")]
 use super::utils::format_step_results;
+#[cfg(feature = "drivers")]
 use crate::prompts::build_batch_prompt;
+#[cfg(feature = "drivers")]
+use crate::tasks::WorkflowCallback;
+#[cfg(feature = "drivers")]
 use crate::{DriverScheduler, TASK_STEP_SIGNAL_BUS, check_task_interruption, parse_react_response, t};
+#[cfg(feature = "drivers")]
 use futures::future::join_all;
+#[cfg(feature = "drivers")]
 use hippox_drivers::{DriverCall, DriverCallback, DriverContext, Executor};
+#[cfg(feature = "drivers")]
 use serde_json::Value;
+#[cfg(feature = "drivers")]
 use std::collections::HashMap;
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
+#[cfg(feature = "drivers")]
 use std::time::Instant;
 /// Execute a single driver with retry and timeout protection in batch mode.
 ///
@@ -23,6 +37,7 @@ use std::time::Instant;
 /// * `driver_callback` - Optional driver callback for driver-level events
 /// * `max_retries` - Maximum number of retry attempts
 /// * `timeout_secs` - Timeout in seconds for each execution attempt
+#[cfg(feature = "drivers")]
 async fn execute_batch_driver_with_retry(
     executor: &Executor,
     step: DriverCall,
@@ -101,6 +116,7 @@ async fn execute_batch_driver_with_retry(
 ///
 /// # Returns
 /// A vector of StepResult for all executed drivers
+#[cfg(feature = "drivers")]
 pub async fn execute_batch_plan(executor: &WorkflowExecutor, steps: &[DriverCall]) -> Vec<StepResult> {
     if steps.is_empty() {
         return Vec::new();
@@ -150,6 +166,7 @@ pub async fn execute_batch_plan(executor: &WorkflowExecutor, steps: &[DriverCall
 ///
 /// # Returns
 /// A WorkflowExecutionResult containing the batch results
+#[cfg(feature = "drivers")]
 pub async fn execute_batch_with_categories(
     executor: &WorkflowExecutor,
     scheduler: &DriverScheduler,

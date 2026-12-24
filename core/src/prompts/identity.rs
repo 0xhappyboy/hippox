@@ -1,5 +1,4 @@
 use crate::get_config;
-
 /// Helper function to build identity introduction
 pub(crate) fn get_identity_intro() -> String {
     let config = get_config();

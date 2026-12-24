@@ -1,11 +1,20 @@
 //! Core WorkflowExecutor implementation
 use super::types::*;
+#[cfg(feature = "drivers")]
 use crate::driver_scheduler::DriverScheduler;
+#[cfg(feature = "drivers")]
 use crate::prompts::{build_driver_md_prompt, build_react_prompt};
+#[cfg(feature = "drivers")]
+use crate::tasks::WorkflowCallback;
+#[cfg(feature = "drivers")]
 use crate::{execute_batch_with_categories, execute_chain_with_categories, execute_plan_and_execute_with_categories, execute_react_with_categories};
+#[cfg(feature = "drivers")]
 use hippox_drivers::{DriverCallback, Executor};
+#[cfg(feature = "drivers")]
 use std::sync::Arc;
+#[cfg(feature = "drivers")]
 const MAX_NUMBER_OF_REACT: usize = 10;
+#[cfg(feature = "drivers")]
 #[derive(Debug, Clone)]
 pub(crate) struct WorkflowExecutor {
     pub(crate) mode: WorkflowMode,
@@ -15,6 +24,7 @@ pub(crate) struct WorkflowExecutor {
     pub(crate) workflow_callback: Option<Arc<dyn WorkflowCallback>>,
     pub(crate) driver_callback: Option<Arc<dyn DriverCallback>>,
 }
+#[cfg(feature = "drivers")]
 impl WorkflowExecutor {
     pub fn new(mode: WorkflowMode) -> Self {
         Self { mode, executor: Executor::new(), max_iterations: MAX_NUMBER_OF_REACT, task_id: None, workflow_callback: None, driver_callback: None }
